@@ -458,3 +458,169 @@ test('Upload TB, AR and Prior Year documents', async ({ page }) => {
   );
 
 });
+
+//TEST 4
+test('Analyze uploaded financial documents', async ({ page }) => {
+  // AI/document processing can take longer
+  test.setTimeout(300000);
+
+  // 1. Open website
+  await page.goto('http://localhost:3000');
+
+  // 2. Go to login
+  await page
+    .getByRole('button', { name: 'Get Started Now' })
+    .click();
+
+  // 3. Login
+  await page
+    .getByPlaceholder('Username')
+    .fill(process.env.TEST_USERNAME!);
+
+  await page
+    .getByPlaceholder('Password')
+    .fill(process.env.TEST_PASSWORD!);
+
+  await page
+    .getByRole('button', {
+      name: 'Sign In',
+      exact: true
+    })
+    .click();
+
+  // 4. Confirm login
+  await expect(
+    page.getByRole('button', { name: /My Reports/i })
+  ).toBeVisible({
+    timeout: 15000
+  });
+
+  // =====================================
+  // PLANNING
+  // =====================================
+
+  await page
+    .getByPlaceholder('e.g. ABC SDN. BHD.')
+    .fill('PLAYWRIGHT TEST SDN. BHD.');
+
+  const dateInputs = page.locator(
+    'input[type="date"]'
+  );
+
+  await dateInputs.nth(0).fill('2026-12-31');
+
+  await page
+    .getByPlaceholder('e.g. ABC Advisory Services')
+    .fill('PLAYWRIGHT TEST FIRM');
+
+  await dateInputs.nth(1).fill('2026-08-10');
+
+  const numberInputs = page.locator(
+    'input[type="number"]'
+  );
+
+  // Revenue
+  await numberInputs.nth(0).fill('1000000');
+
+  // Total Assets
+  await numberInputs.nth(1).fill('1000000');
+
+  // Employees
+  await numberInputs.nth(2).fill('30');
+
+  // 5. Start Engagement
+  const startButton = page.getByRole(
+    'button',
+    { name: /Start Engagement/i }
+  );
+
+  await expect(startButton).toBeEnabled();
+
+  await startButton.click();
+
+  // =====================================
+  // DATA INGEST
+  // =====================================
+
+  await expect(
+    page.getByText(
+      'Source Documents Ingest',
+      { exact: true }
+    )
+  ).toBeVisible({
+    timeout: 10000
+  });
+
+  // 6. Upload files
+  const tbFile = path.join(
+    process.cwd(),
+    'test-files',
+    'TB.pdf'
+  );
+
+  const arFile = path.join(
+    process.cwd(),
+    'test-files',
+    'AR.pdf'
+  );
+
+  const priorYearFile = path.join(
+    process.cwd(),
+    'test-files',
+    'Prior Year.pdf'
+  );
+
+  await page
+    .locator('#tb-upload')
+    .setInputFiles(tbFile);
+
+  console.log('TB UPLOADED: YES');
+
+  await page
+    .locator('#ar-upload')
+    .setInputFiles(arFile);
+
+  console.log('AR UPLOADED: YES');
+
+  await page
+    .locator('#py-upload')
+    .setInputFiles(priorYearFile);
+
+  console.log('PRIOR YEAR UPLOADED: YES');
+
+// =====================================
+// ANALYZE
+// =====================================
+
+const analyzeButton = page.getByRole(
+  'button',
+  {
+    name: /Analyze & Verify All Documents/i
+  }
+);
+
+await expect(analyzeButton).toBeEnabled();
+
+console.log('ANALYZE BUTTON ENABLED: YES');
+
+// Click Analyze
+await analyzeButton.click();
+
+console.log('ANALYZE CLICKED: YES');
+
+// Wait for analysis to finish
+// Successful processing replaces the Analyze button
+// with the Verification Summary section.
+const verificationSummary = page.getByText(
+  'Verification Summary',
+  { exact: true }
+);
+
+await expect(verificationSummary).toBeVisible({
+  timeout: 240000
+});
+
+console.log('ANALYSIS FINISHED: YES');
+console.log('VERIFICATION SUMMARY VISIBLE: YES');
+
+});
