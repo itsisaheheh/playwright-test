@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+//TEST 1
 test('User can complete Planning and continue to Data Ingest', async ({ page }) => {
 
   // 1. Open website
@@ -131,4 +132,128 @@ test('User can complete Planning and continue to Data Ingest', async ({ page }) 
   });
 
   console.log('DATA INGEST LOADED: YES');
+});
+
+//TEST 2
+test('Data Ingest upload controls work', async ({ page }) => {
+  // 1. Open website
+  await page.goto('http://localhost:3000');
+
+  // 2. Open login
+  await page
+    .getByRole('button', { name: 'Get Started Now' })
+    .click();
+
+  // 3. Login
+  await page
+    .getByPlaceholder('Username')
+    .fill(process.env.TEST_USERNAME!);
+
+  await page
+    .getByPlaceholder('Password')
+    .fill(process.env.TEST_PASSWORD!);
+
+  await page
+    .getByRole('button', {
+      name: 'Sign In',
+      exact: true
+    })
+    .click();
+
+  // 4. Confirm login
+  await expect(
+    page.getByRole('button', { name: /My Reports/i })
+  ).toBeVisible({ timeout: 15000 });
+
+  // 5. Complete Planning
+  const companyName = page.getByPlaceholder(
+    'e.g. ABC SDN. BHD.'
+  );
+
+  await companyName.fill('PLAYWRIGHT TEST SDN. BHD.');
+
+  const dateInputs = page.locator('input[type="date"]');
+
+  await dateInputs.nth(0).fill('2026-12-31');
+
+  const accountantFirm = page.getByPlaceholder(
+    'e.g. ABC Advisory Services'
+  );
+
+  await accountantFirm.fill('PLAYWRIGHT TEST FIRM');
+
+  await dateInputs.nth(1).fill('2026-08-10');
+
+  // Current Year Figures
+  const numberInputs = page.locator('input[type="number"]');
+
+  await numberInputs.nth(0).fill('1000000');
+  await numberInputs.nth(1).fill('1000000');
+  await numberInputs.nth(2).fill('30');
+
+  // 6. Start Engagement
+  const startButton = page.getByRole('button', {
+    name: /Start Engagement/i
+  });
+
+  await expect(startButton).toBeEnabled();
+
+  await startButton.click();
+
+  // 7. Confirm Data Ingest loaded
+  await expect(
+    page.getByText('Source Documents Ingest', {
+      exact: true
+    })
+  ).toBeVisible();
+
+  // 8. Find the three actual file inputs
+  const tbUpload = page.locator('#tb-upload');
+  const arUpload = page.locator('#ar-upload');
+  const pyUpload = page.locator('#py-upload');
+
+  await expect(tbUpload).toBeAttached();
+  await expect(arUpload).toBeAttached();
+  await expect(pyUpload).toBeAttached();
+
+  // 9. Confirm upload labels are visible
+  await expect(
+    page.getByText('Upload TB', { exact: true })
+  ).toBeVisible();
+
+  await expect(
+    page.getByText('Upload AR', { exact: true })
+  ).toBeVisible();
+
+  await expect(
+    page.getByText('Upload PY', { exact: true })
+  ).toBeVisible();
+
+  // 10. Analyze should initially be disabled
+  const analyzeButton = page.getByRole('button', {
+    name: /Analyze & Verify All Documents/i
+  });
+
+  await expect(analyzeButton).toBeDisabled();
+
+  // 11. Test "New?" checkbox
+  const newOrganization = page.getByRole('checkbox');
+
+  await expect(newOrganization).not.toBeChecked();
+
+  await newOrganization.check();
+
+  await expect(newOrganization).toBeChecked();
+
+  // 12. Prior Year upload should now be disabled
+  await expect(pyUpload).toBeDisabled();
+
+  // The UI should show N/A instead of Upload PY
+  await expect(
+    page.getByText('N/A', { exact: true })
+  ).toBeVisible();
+
+  // 13. Analyze is still disabled because
+  // TB and AR haven't been uploaded
+  await expect(analyzeButton).toBeDisabled();
 });
