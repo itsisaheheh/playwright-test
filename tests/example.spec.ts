@@ -1,12 +1,16 @@
 import { test, expect } from '@playwright/test';
 
-test('managed user can login', async ({ page }) => {
+test('User can complete Planning and continue to Data Ingest', async ({ page }) => {
+
+  // 1. Open website
   await page.goto('http://localhost:3000');
 
+  // 2. Open login
   await page
     .getByRole('button', { name: 'Get Started Now' })
     .click();
 
+  // 3. Login
   await page
     .getByPlaceholder('Username')
     .fill(process.env.TEST_USERNAME!);
@@ -22,8 +26,109 @@ test('managed user can login', async ({ page }) => {
     })
     .click();
 
-  // Give Firebase/Firestore enough time
+  // 4. Confirm login
   await expect(
     page.getByRole('button', { name: /My Reports/i })
   ).toBeVisible({ timeout: 15000 });
+
+  // 5. Confirm Planning page
+  await expect(
+    page.getByText('Engagement Planning', { exact: true })
+  ).toBeVisible();
+
+  const startButton = page.getByRole('button', {
+    name: /Start Engagement/i
+  });
+
+  // Should initially be disabled
+  await expect(startButton).toBeDisabled();
+
+  // 6. Company Name
+  const companyName = page.getByPlaceholder(
+    'e.g. ABC SDN. BHD.'
+  );
+
+  await companyName.fill('PLAYWRIGHT TEST SDN. BHD.');
+
+  await expect(companyName).toHaveValue(
+    'PLAYWRIGHT TEST SDN. BHD.'
+  );
+
+  // 7. Financial Year End
+  const dateInputs = page.locator('input[type="date"]');
+
+  const financialYearEnd = dateInputs.nth(0);
+
+  await financialYearEnd.fill('2026-12-31');
+
+  // 8. Accountant / Preparer Firm
+  const accountantFirm = page.getByPlaceholder(
+    'e.g. ABC Advisory Services'
+  );
+
+  await accountantFirm.fill('PLAYWRIGHT TEST FIRM');
+
+  // 9. Date of Report
+  const reportDate = dateInputs.nth(1);
+
+  await reportDate.fill('2026-08-10');
+
+  // 10. City
+  const city = page.getByPlaceholder('e.g. Kuala Lumpur');
+
+  await city.fill('Kuala Lumpur');
+
+  // 11. Current Year Figures
+  // Find number inputs
+  const numberInputs = page.locator('input[type="number"]');
+
+  console.log(
+    'NUMBER INPUT COUNT:',
+    await numberInputs.count()
+  );
+
+  // Revenue / Turnover
+  const revenue = numberInputs.nth(0);
+  await revenue.fill('1000000');
+
+  // Total Assets
+  const totalAssets = numberInputs.nth(1);
+  await totalAssets.fill('1000000');
+
+  // Employees
+  const employees = numberInputs.nth(2);
+  await employees.fill('30');
+
+  // Verify figures
+  await expect(revenue).toHaveValue('1000000');
+  await expect(totalAssets).toHaveValue('1000000');
+  await expect(employees).toHaveValue('30');
+
+  // 12. Print values for us
+  console.log('COMPANY:', await companyName.inputValue());
+  console.log('FYE:', await financialYearEnd.inputValue());
+  console.log('FIRM:', await accountantFirm.inputValue());
+  console.log('REPORT DATE:', await reportDate.inputValue());
+  console.log('REVENUE:', await revenue.inputValue());
+  console.log('TOTAL ASSETS:', await totalAssets.inputValue());
+  console.log('EMPLOYEES:', await employees.inputValue());
+
+  // 13. NOW Start Engagement should become enabled
+  await expect(startButton).toBeEnabled({
+    timeout: 10000
+  });
+
+  console.log('START ENGAGEMENT ENABLED: YES');
+
+  // 14. Click Start Engagement
+  await startButton.click();
+
+  // 15. Confirm we moved to Data Ingest
+  await expect(
+    page.getByText('Data Ingest', { exact: true })
+  ).toBeVisible({
+    timeout: 10000
+  });
+
+  console.log('DATA INGEST LOADED: YES');
 });
