@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import path from 'path';
 
 //TEST 1
 test('User can complete Planning and continue to Data Ingest', async ({ page }) => {
@@ -256,4 +257,204 @@ test('Data Ingest upload controls work', async ({ page }) => {
   // 13. Analyze is still disabled because
   // TB and AR haven't been uploaded
   await expect(analyzeButton).toBeDisabled();
+});
+
+//TEST 3
+test('Upload TB, AR and Prior Year documents', async ({ page }) => {
+
+  // 1. Open website
+  await page.goto('http://localhost:3000');
+
+  // 2. Go to login
+  await page
+    .getByRole('button', { name: 'Get Started Now' })
+    .click();
+
+  // 3. Login
+  await page
+    .getByPlaceholder('Username')
+    .fill(process.env.TEST_USERNAME!);
+
+  await page
+    .getByPlaceholder('Password')
+    .fill(process.env.TEST_PASSWORD!);
+
+  await page
+    .getByRole('button', {
+      name: 'Sign In',
+      exact: true
+    })
+    .click();
+
+  // 4. Confirm login successful
+  await expect(
+    page.getByRole('button', { name: /My Reports/i })
+  ).toBeVisible({ timeout: 15000 });
+
+  // 5. Fill Planning page
+  const companyName = page.getByPlaceholder(
+    'e.g. ABC SDN. BHD.'
+  );
+
+  await companyName.fill(
+    'PLAYWRIGHT TEST SDN. BHD.'
+  );
+
+  // Dates
+  const dateInputs = page.locator(
+    'input[type="date"]'
+  );
+
+  await dateInputs
+    .nth(0)
+    .fill('2026-12-31');
+
+  // Accountant firm
+  const accountantFirm = page.getByPlaceholder(
+    'e.g. ABC Advisory Services'
+  );
+
+  await accountantFirm.fill(
+    'PLAYWRIGHT TEST FIRM'
+  );
+
+  await dateInputs
+    .nth(1)
+    .fill('2026-08-10');
+
+  // 6. Current Year Figures
+  const numberInputs = page.locator(
+    'input[type="number"]'
+  );
+
+  // Revenue
+  await numberInputs
+    .nth(0)
+    .fill('1000000');
+
+  // Total Assets
+  await numberInputs
+    .nth(1)
+    .fill('1000000');
+
+  // Employees
+  await numberInputs
+    .nth(2)
+    .fill('30');
+
+  // 7. Start Engagement
+  const startButton = page.getByRole(
+    'button',
+    { name: /Start Engagement/i }
+  );
+
+  await expect(startButton).toBeEnabled();
+
+  await startButton.click();
+
+  // 8. Confirm Data Ingest page
+  await expect(
+    page.getByText(
+      'Source Documents Ingest',
+      { exact: true }
+    )
+  ).toBeVisible({
+    timeout: 10000
+  });
+
+  // 9. Locate PDF files
+  const tbFile = path.join(
+    process.cwd(),
+    'test-files',
+    'TB.pdf'
+  );
+
+  const arFile = path.join(
+    process.cwd(),
+    'test-files',
+    'AR.pdf'
+  );
+
+  const priorYearFile = path.join(
+    process.cwd(),
+    'test-files',
+    'Prior Year.pdf'
+  );
+
+  // 10. Find Analyze button
+  const analyzeButton = page.getByRole(
+    'button',
+    {
+      name: /Analyze & Verify All Documents/i
+    }
+  );
+
+  // Should be disabled before uploading
+  await expect(analyzeButton).toBeDisabled();
+
+  // =====================================
+  // UPLOAD TRIAL BALANCE
+  // =====================================
+
+  await page
+    .locator('#tb-upload')
+    .setInputFiles(tbFile);
+
+  await expect(
+    page.getByText(
+      'TB.pdf',
+      { exact: true }
+    )
+  ).toBeVisible();
+
+  console.log('TB UPLOADED: YES');
+
+  // =====================================
+  // UPLOAD ANNUAL RETURN
+  // =====================================
+
+  await page
+    .locator('#ar-upload')
+    .setInputFiles(arFile);
+
+  await expect(
+    page.getByText(
+      'AR.pdf',
+      { exact: true }
+    )
+  ).toBeVisible();
+
+  console.log('AR UPLOADED: YES');
+
+  // =====================================
+  // UPLOAD PRIOR YEAR
+  // =====================================
+
+  await page
+    .locator('#py-upload')
+    .setInputFiles(priorYearFile);
+
+  await expect(
+    page.getByText(
+      'Prior Year.pdf',
+      { exact: true }
+    )
+  ).toBeVisible();
+
+  console.log('PRIOR YEAR UPLOADED: YES');
+
+  // =====================================
+  // CHECK ANALYZE BUTTON
+  // =====================================
+
+  await expect(
+    analyzeButton
+  ).toBeEnabled({
+    timeout: 10000
+  });
+
+  console.log(
+    'ANALYZE BUTTON ENABLED: YES'
+  );
+
 });
